@@ -42,7 +42,13 @@ body.locked #stage{pointer-events:none}
 .card li{margin-bottom:6px}
 .big{background:var(--acc);border-color:var(--acc);color:#111;font-weight:600;font-size:17px;min-height:52px;padding:0 22px}
 #msg{margin-top:14px;color:#fca5a5;min-height:1.4em}
-#hint{position:fixed;top:calc(14px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);max-width:calc(100% - 32px);text-align:center;background:var(--bar);padding:8px 14px;border-radius:18px;font-size:14px;color:var(--ink);pointer-events:none;transition:opacity .4s}
+#ow.ease{transition:transform .25s ease-out}
+@media (prefers-reduced-motion:reduce){#ow.ease{transition:none}}
+#north{position:fixed;top:calc(12px + env(safe-area-inset-top));left:12px;background:var(--bar);padding:0 14px 0 10px}
+#north[hidden],#light[hidden]{display:none}
+#north svg{width:22px;height:22px;flex:none}
+body.locked #north{display:none}
+#hint{position:fixed;top:calc(66px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);max-width:calc(100% - 32px);text-align:center;background:var(--bar);padding:8px 14px;border-radius:18px;font-size:14px;color:var(--ink);pointer-events:none;transition:opacity .4s}
 @media (prefers-reduced-motion:reduce){#hint{transition:none}}
 </style>
 </head>
@@ -66,11 +72,13 @@ body.locked #stage{pointer-events:none}
   <div class="row">
     <button id="lines" type="button">Lines</button>
     <button id="hide" type="button" aria-pressed="false">Hide</button>
+    <button id="light" type="button" hidden aria-pressed="false">Light</button>
     <button id="lock" type="button">Lock</button>
     <button id="moreb" type="button" aria-expanded="false" aria-controls="more">More</button>
   </div>
 </div>
 <button id="unlock" type="button">Unlock</button>
+<button id="north" type="button" hidden aria-label="Straighten picture"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 18 20 12 16 6 20Z" fill="var(--acc)"/></svg>Straighten</button>
 
 <div id="intro">
   <div class="card">
@@ -90,6 +98,8 @@ body.locked #stage{pointer-events:none}
 <script>
 {
 const $=id=>document.getElementById(id);
+const north=$('north'),light=$('light');
+let torchOn=false;
 const v=$('v'),ow=$('ow'),ov=$('ov'),grid=$('grid'),stage=$('stage'),hint=$('hint'),bar=$('bar'),op=$('op');
 const Q=Math.PI/2, GRIDS=[0,4,8];
 // x,y: offset from screen centre (px); s: scale; r: rotation (rad); w,h: photo size (px)
@@ -112,6 +122,10 @@ function save(){
 function apply(){
   ow.style.transform=`translate(-50%,-50%) translate(${st.x}px,${st.y}px) rotate(${st.r}rad) scale(${st.s*st.flip},${st.s})`;
   ow.style.setProperty('--lw',(1.5/st.s)+'px'); // grid lines stay ~1.5 screen px at any zoom
+  // Like a map's compass: show Straighten only while the picture is off a right angle, arrow showing the tilt.
+  const tilt=st.r-Math.round(st.r/Q)*Q;
+  north.hidden=!hasImg||Math.abs(tilt)<.002;
+  north.querySelector('svg').style.transform=`rotate(${tilt}rad)`;
   save();
 }
 // Size the picture to the area above the bar: 'fit' shows all of it, 'fill' covers the area (edges run off-screen).
@@ -144,7 +158,7 @@ async function startCam(){
   try{
     const s=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}});
     v.srcObject=s;await v.play().catch(()=>{});
-    $('intro').hidden=true;keepAwake();
+    $('intro').hidden=true;keepAwake();setupLight();
     if(!hasImg)say('Tap Picture to choose an image');
   }catch(err){
     msg.textContent=err&&err.name==='NotAllowedError'
@@ -152,10 +166,25 @@ async function startCam(){
       :'Couldn’t start the camera ('+(err&&err.name||'error')+').';
   }
 }
+// Flashlight: only offered when this phone's camera lets a web page switch it.
+const camTrack=()=>v.srcObject&&v.srcObject.getVideoTracks()[0];
+function setupLight(){
+  const t=camTrack();let caps={};
+  try{caps=t&&t.getCapabilities?t.getCapabilities():{}}catch(_){}
+  light.hidden=!caps.torch;
+  if(torchOn)setTorch(true);
+}
+async function setTorch(on){
+  const t=camTrack();if(!t)return;
+  try{await t.applyConstraints({advanced:[{torch:on}]});torchOn=on}
+  catch(_){say('Couldn’t switch the light');torchOn=false}
+  light.classList.toggle('on',torchOn);light.setAttribute('aria-pressed',torchOn);
+}
+light.addEventListener('click',()=>setTorch(!torchOn));
 async function keepAwake(){
   try{if('wakeLock' in navigator)wakeLock=await navigator.wakeLock.request('screen')}catch(e){}
 }
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&v.srcObject)keepAwake()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&v.srcObject){keepAwake();if(torchOn)setTorch(true)}});
 $('start').addEventListener('click',startCam);
 
 // ---- Loading a picture ----
@@ -246,6 +275,11 @@ function setHidden(off){
 }
 const need=()=>{if(!hasImg)say('Choose a picture first');return hasImg};
 
+north.addEventListener('click',()=>{
+  if(!hasImg)return;
+  ow.classList.add('ease');st.r=Math.round(st.r/Q)*Q;apply();
+  setTimeout(()=>ow.classList.remove('ease'),300);say('Straightened');
+});
 $('fit').addEventListener('click',()=>{if(need()){place('fit');say('Whole picture, as big as fits')}});
 $('fill').addEventListener('click',()=>{if(need()){place('fill');say('Fills the screen; edges run off')}});
 $('turn').addEventListener('click',()=>{if(need()){st.r=Math.round(st.r/Q)*Q+Q;place(mode)}});
@@ -279,7 +313,12 @@ function move(){
   if(!g||p.length!==g.n){begin();return}
   const c=mid(p);
   st.x=g.x+c.x-g.c.x;st.y=g.y+c.y-g.c.y;
-  if(p.length>1){st.s=Math.min(30,Math.max(.02,g.s*dist(p)/g.d));st.r=g.r+ang(p)-g.a}
+  if(p.length>1){
+    st.s=Math.min(30,Math.max(.02,g.s*dist(p)/g.d));
+    // Settle onto a right angle when within 4°, so a pinch or two-finger drag doesn't leave it slightly crooked.
+    const r=g.r+ang(p)-g.a,q=Math.round(r/Q)*Q;
+    st.r=Math.abs(r-q)<.07?q:r;
+  }
   apply();
 }
 stage.addEventListener('pointerdown',e=>{
