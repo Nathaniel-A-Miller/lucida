@@ -87,7 +87,19 @@ function fit(){
   st.x=0;st.y=-30;st.r=0;apply();
 }
 
+// Full screen hides the browser's address bar, whose sliding in and out resizes
+// the page and shifts the camera view against the picture. It also lets us
+// hold the screen orientation, so a phone lying flat doesn't auto-rotate.
+function goFull(){
+  const d=document.documentElement;
+  const hold=()=>{try{screen.orientation.lock(screen.orientation.type).catch(()=>{})}catch(_){}};
+  if(document.fullscreenElement){hold();return}
+  if(!d.requestFullscreen)return;
+  try{d.requestFullscreen({navigationUI:'hide'}).then(hold,()=>{})}catch(_){}
+}
+
 async function startCam(){
+  goFull();
   const msg=$('msg');msg.textContent='';
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
     msg.textContent='This browser won’t give the page camera access. The page has to be opened from an https:// web address.';return;
@@ -130,7 +142,7 @@ $('hide').addEventListener('click',e=>{
   say(off?'Picture hidden':'Picture shown');
 });
 $('reset').addEventListener('click',()=>{if(hasImg){fit();say('Reset')}});
-$('lock').addEventListener('click',()=>{locked=true;document.body.classList.add('locked');pts.clear();say('Locked')});
+$('lock').addEventListener('click',()=>{goFull();locked=true;document.body.classList.add('locked');pts.clear();say('Locked')});
 $('unlock').addEventListener('click',()=>{locked=false;document.body.classList.remove('locked');say('Unlocked')});
 
 // Gestures: one finger drags; two fingers pinch, twist and drag.
