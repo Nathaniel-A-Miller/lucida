@@ -12,6 +12,7 @@ html,body{margin:0;height:100%;background:#000;color:var(--ink);font:16px/1.45 s
 #v{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;background:#111}
 #stage{position:fixed;inset:0;touch-action:none}
 #ov{position:absolute;left:50%;top:50%;max-width:none;transform-origin:center center;pointer-events:none;will-change:transform,opacity;display:none}
+#ov.hidden{visibility:hidden}
 #ov.lines{filter:grayscale(1) contrast(2.6) brightness(1.05)}
 #bar{position:fixed;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:var(--bar);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 button,.btn{appearance:none;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:var(--ink);font:inherit;font-size:15px;min-height:44px;padding:0 14px;border-radius:12px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
@@ -48,6 +49,7 @@ body.locked #stage{pointer-events:none}
   <div class="fade"><span>Fade</span><input id="op" type="range" min="5" max="100" value="50" aria-label="Image opacity"></div>
   <button id="flip" type="button">Flip</button>
   <button id="lines" type="button">Lines</button>
+  <button id="hide" type="button" aria-pressed="false">Hide</button>
   <button id="reset" type="button">Reset</button>
   <button id="lock" type="button">Lock</button>
 </div>
@@ -121,6 +123,12 @@ op.addEventListener('input',setOp);setOp();
 
 $('flip').addEventListener('click',e=>{st.flip*=-1;e.currentTarget.classList.toggle('on',st.flip<0);apply()});
 $('lines').addEventListener('click',e=>{const on=ov.classList.toggle('lines');e.currentTarget.classList.toggle('on',on)});
+$('hide').addEventListener('click',e=>{
+  if(!hasImg){say('Choose a picture first');return}
+  const off=ov.classList.toggle('hidden'),b=e.currentTarget;
+  b.classList.toggle('on',off);b.textContent=off?'Show':'Hide';b.setAttribute('aria-pressed',off);
+  say(off?'Picture hidden':'Picture shown');
+});
 $('reset').addEventListener('click',()=>{if(hasImg){fit();say('Reset')}});
 $('lock').addEventListener('click',()=>{locked=true;document.body.classList.add('locked');pts.clear();say('Locked')});
 $('unlock').addEventListener('click',()=>{locked=false;document.body.classList.remove('locked');say('Unlocked')});
