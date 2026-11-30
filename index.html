@@ -129,13 +129,23 @@ function apply(){
   save();
 }
 // Size the picture to the area above the bar: 'fit' shows all of it, 'fill' covers the area (edges run off-screen).
-function place(m){
+// It resizes around its own middle and stays put, sliding only as far as needed
+// to keep all of it on screen (fit) or keep the screen covered (fill).
+// centre=true puts it in the middle instead (used for a newly chosen picture).
+function place(m,centre){
   mode=m;
   const q=Math.round(st.r/Q);st.r=q*Q;
   const odd=Math.abs(q)%2===1,rw=odd?st.h:st.w,rh=odd?st.w:st.h;
-  const bh=locked?0:bar.offsetHeight,W=innerWidth,H=innerHeight-bh;
+  const bh=locked?0:bar.offsetHeight,W=innerWidth,H=innerHeight-bh,cy=-bh/2;
   st.s=m==='fill'?Math.max(W/rw,H/rh):Math.min(W/rw,H/rh);
-  st.x=0;st.y=-bh/2;apply();
+  if(centre){st.x=0;st.y=cy}
+  else{
+    const clamp=(val,lim)=>Math.max(-lim,Math.min(lim,val));
+    st.x=clamp(st.x,Math.abs(W-rw*st.s)/2);
+    st.y=cy+clamp(st.y-cy,Math.abs(H-rh*st.s)/2);
+    ow.classList.add('ease');setTimeout(()=>ow.classList.remove('ease'),300);
+  }
+  apply();
 }
 
 // ---- Camera ----
@@ -208,7 +218,7 @@ async function loadBlob(blob,view){
     const wide=st.w>st.h*1.1,tall=st.h>st.w*1.1,tallScreen=innerHeight>innerWidth;
     const turned=(wide&&tallScreen)||(tall&&!tallScreen);
     st.r=turned?Q:0;st.flip=1;$('flip').classList.remove('on');
-    setLines(false);place('fit');
+    setLines(false);place('fit',true);
     say(turned?'Turned to fit the screen. Tap More, then Turn, to rotate it.':'Drag, pinch, twist to place it',turned?3200:1800);
   }
 }
