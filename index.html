@@ -33,13 +33,14 @@ input[type=range]{flex:1;accent-color:var(--acc);height:32px}
 body.locked #bar{display:none}
 body.locked #unlock{display:inline-flex}
 body.locked #stage{pointer-events:none}
-#intro{position:fixed;inset:0;display:grid;place-items:center;padding:24px;background:radial-gradient(120% 80% at 50% 0%,#2a2d35,#0c0d10)}
+#intro{position:fixed;inset:0;display:flex;overflow-y:auto;touch-action:pan-y;padding:24px;background:radial-gradient(120% 80% at 50% 0%,#2a2d35,#0c0d10)}
 #intro[hidden]{display:none}
-.card{max-width:420px;text-align:left}
+.card{max-width:420px;text-align:left;margin:auto}
 .card h1{font-size:34px;line-height:1.05;margin:0 0 12px;letter-spacing:-.01em}
 .card p{margin:0 0 12px;color:#d4d4d8}
 .card ol{margin:0 0 20px;padding-left:20px;color:#d4d4d8}
 .card li{margin-bottom:6px}
+.card .small{font-size:14px;color:var(--mut)}
 .big{background:var(--acc);border-color:var(--acc);color:#111;font-weight:600;font-size:17px;min-height:52px;padding:0 22px}
 #msg{margin-top:14px;color:#fca5a5;min-height:1.4em}
 #ow.ease{transition:transform .25s ease-out}
@@ -85,11 +86,13 @@ body.locked #north{display:none}
     <h1>Trace Lucida</h1>
     <p>Your phone camera shows the paper, with a faint picture laid over it. Watch the screen and trace.</p>
     <ol>
-      <li>Prop the phone about a foot above the paper, camera pointing down.</li>
+      <li>Prop the phone about a foot above the paper, camera pointing down, with good light.</li>
       <li>Tap <b>Picture</b> to choose an image. It's turned and sized to fill the screen.</li>
-      <li>Drag with one finger; pinch to resize; twist two fingers to rotate. <b>More</b> has Fit, Fill, Turn, Flip and Grid.</li>
+      <li>Drag with one finger; pinch to resize; twist two fingers to rotate. If it tilts, tap <b>Straighten</b>. <b>More</b> has Fit, Fill, Turn, Flip and Grid.</li>
       <li>Tap <b>Lock</b> so a stray touch can't move it while you draw.</li>
     </ol>
+    <p><b>Lines</b> shows just the picture's outlines. <b>Hide</b> lets you check your drawing. <b>Light</b> turns on the flashlight, on phones that allow it.</p>
+    <p class="small">Your pictures stay on this phone. Nothing is uploaded.</p>
     <button id="start" class="big" type="button">Start camera</button>
     <div id="msg" role="status"></div>
   </div>
